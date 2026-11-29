@@ -5,6 +5,8 @@ export let teleports = {}
 
 export function teleportPlayer(player) {
 
+    const playerName = player.name
+
     sendMessage('grave.teleport.startTeleport', { name: player.name });
 
     teleports[player.name] = {
@@ -14,29 +16,39 @@ export function teleportPlayer(player) {
         slot: player.selectedSlotIndex
     }
 
-    teleports[player.name].check = system.runInterval(() => {
+    teleports[playerName].check = system.runInterval(() => {
 
-        const { x, y, z } = teleports[player.name].location
+        if (!world.getPlayers().find(p => p.name == playerName) || !teleports[playerName]) return stop(playerName);
 
-        player.spawnParticle('grave:teleport', { x, y: y + 1, z })
+        const { x, y, z } = teleports[playerName].location
+        const { x: x2, y: y2, z: z2 } = player.location
 
         const mainHand = player.getComponent('equippable').getEquipment('Mainhand')
+
+        player.spawnParticle('grave:teleport', { x, y: y + 1, z })
 
         if (
 
             mainHand?.typeId !== 'grave:map' ||
-            teleports[player.name]?.slot !== player.selectedSlotIndex ||
-            JSON.stringify(teleports[player.name]?.location ?? '{}') !== JSON.stringify(player.location)
+            teleports[playerName]?.slot !== player.selectedSlotIndex ||
+            Math.abs(x - x2) >= 0.5 ||
+            Math.abs(y - y2) >= 0.5 ||
+            Math.abs(z - z2) >= 0.5
 
         ) {
 
-            sendMessage('grave.teleport.abortedTeleport', { name: player.name });
+            sendMessage('grave.teleport.abortedTeleport', { name: playerName });
             player.playSound('random.break');
-            stop(player.name);
+            stop(playerName);
         }
     }, 5)
 
-    teleports[player.name].teleport = system.runInterval(() => {
+    teleports[playerName].teleport = system.runInterval(() => {
+
+        if (!world.getPlayers().find(p => p.name == playerName) || !teleports[playerName]) return stop(playerName);
+
+        const { x, y, z } = teleports[playerName].location
+        const { x: x2, y: y2, z: z2 } = player.location
 
         const equippable = player.getComponent('equippable')
         const mainHand = equippable.getEquipment('Mainhand')
@@ -45,27 +57,29 @@ export function teleportPlayer(player) {
         if (
 
             mainHand?.typeId === 'grave:map' &&
-            teleports[player.name]?.slot === player.selectedSlotIndex &&
-            JSON.stringify(teleports[player.name]?.location) === JSON.stringify(player.location)
+            teleports[playerName]?.slot === player.selectedSlotIndex &&
+            Math.abs(x - x2) <= 0.5 &&
+            Math.abs(y - y2) <= 0.5 &&
+            Math.abs(z - z2) <= 0.5
 
         ) {
 
             const { x, y, z } = itemSave.location
             const dimension = world.getDimension(itemSave.dimension)
 
-            if (teleports[player.name].count == 4) {
+            if (teleports[playerName].count == 4) {
 
                 player.playSound('portal.trigger');
             }
 
-            if (teleports[player.name].count <= 0) {
+            if (teleports[playerName].count <= 0) {
 
                 equippable.setEquipment('Mainhand');
 
-                sendMessage('grave.teleport.teleportTo', { name: player.name, withs: [x, y, z] });
+                sendMessage('grave.teleport.teleportTo', { name: playerName, withs: [x, y, z] });
                 player.teleport({ x: (x + 0.5), y: (y + 0.5), z: (z + 0.5) }, { dimension });
 
-                stop(player.name);
+                stop(playerName);
 
                 system.runTimeout(() => {
 
@@ -74,8 +88,8 @@ export function teleportPlayer(player) {
 
             } else {
 
-                sendMessage('grave.teleport.teleportIn', { name: player.name, withs: [teleports[player.name].count] });
-                teleports[player.name].count--
+                sendMessage('grave.teleport.teleportIn', { name: playerName, withs: [teleports[playerName].count] });
+                teleports[playerName].count--
             }
         }
 

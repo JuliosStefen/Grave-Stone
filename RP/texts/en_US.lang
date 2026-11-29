@@ -18,7 +18,7 @@ grave.settings.line2=§6\n==================================
 ## commands/settings
 
 ## events/hitInteract/hitInteract
-grave.info.quickloot=Crouch for quick looting
+grave.hitInteract.quickloot=Crouch for quick looting
 grave.hitInteract.cantOpen=§cYou cannot open the graves of other players
 ## events/hitInteract/hitInteract
 
